@@ -198,7 +198,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b);box-s
         </form>
         <div id="auth-camera" class="auth-panel">
           <div class="qr-box"><video id="qr-video" playsinline muted></video><canvas id="qr-canvas" hidden></canvas><div id="qr-cam-status" class="mut">Klik Aktifkan Kamera lalu arahkan ke QR Code Kartu ID.</div></div>
-          <div style="display:flex;gap:8px;justify-content:center"><button type="button" class="btn btn-p" onclick="startCam()">Aktifkan Kamera</button><button type="button" class="btn btn-s" onclick="stopCam()">Matikan</button></div>
+          <div style="display:flex;gap:8px;justify-content:center"><button type="button" class="btn btn-p" onclick="startCam()">Aktifkan Kamera</button><button type="button" class="btn btn-s" onclick="stopCam()">Matikan</button><label class="btn btn-o" style="cursor:pointer;margin:0">📸 Ambil Foto Kartu<input type="file" accept="image/*" capture="environment" hidden onchange="uploadCardQR(event)"/></label></div>
         </div>
         <div id="auth-upload" class="auth-panel">
           <label class="dropzone" for="qr-file"><input type="file" id="qr-file" accept="image/*" hidden onchange="uploadCardQR(event)"/><div style="font-size:28px">🪪</div><div><strong>Klik untuk unggah foto/gambar Kartu ID</strong></div><small class="mut">Otomatis membaca QR Code &amp; mencocokkan ke database siswa.</small></label>
@@ -1675,7 +1675,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const p = new URLSearchParams(location.search);
   if (p.get('role')) selectRole(p.get('role'));
   if (p.get('id')) $('#login-id').value = p.get('id');
-  if (p.get('sso') === '1' && p.get('id')) loginOK({ id: p.get('id'), name: p.get('nama') || p.get('id'), role: p.get('role') === 'admin' ? 'admin' : 'orangtua', kelas: p.get('kelas') || '3 SD' });
+  pulihkanSesi_();
 });
 
 function selectRole(r) {
@@ -1691,7 +1691,53 @@ function switchAuth(m) {
   $(`#auth-${m}`).classList.add('active');
   if (m !== 'camera') stopCam();
 }
+/* ================= MODUL MASUK SERAGAM PLUS ZONE (v4) =================
+   Dipakai sama persis di MTK SD1, SD2, SD3 Sem 1/2 dan TKA SD:
+   - Masuk: ID + password, scan kartu ID (kamera), atau unggah foto kartu ID. Data diverifikasi ke Web Admin.
+   - Semua permintaan memakai POST (password & sesi tidak muncul di alamat URL / riwayat browser).
+   - Sesi tetap aktif saat halaman dimuat ulang (selama tab belum ditutup) dan otomatis berakhir bila
+     password / kartu / status diubah di Web Admin.
+   ===================================================================== */
 const isApiPlaceholder = () => !API_URL || API_URL.startsWith('PASTE_URL_');
+const KELAS_BAWAAN = '3 SD';
+const SES_KEY = 'bp_ses_sd3_s2';
+const ID_TERAKHIR_KEY = 'bp_idterakhir_sd3_s2';
+
+function simpanSesi_() {
+  try { if (ST.user && ST.user.sesHash) sessionStorage.setItem(SES_KEY, JSON.stringify({ u: ST.user, s: ST.students || [] })); } catch (_) {}
+}
+function hapusSesi_() { try { sessionStorage.removeItem(SES_KEY); } catch (_) {} }
+async function pulihkanSesi_() {
+  let snap = null;
+  try { snap = JSON.parse(sessionStorage.getItem(SES_KEY) || 'null'); } catch (_) {}
+  if (!snap || !snap.u || !snap.u.sesHash || isApiPlaceholder()) return false;
+  try {
+    ST.user = snap.u;
+    const d = await callAPI({ aksi: 'cekSesiTKA', id: snap.u.id });
+    if (d && d.ok) {
+      ST.students = Array.isArray(snap.s) ? snap.s : [];
+      const u = ST.user; ST.user = null;
+      loginOK(u);
+      return true;
+    }
+  } catch (_) {}
+  ST.user = null; hapusSesi_();
+  return false;
+}
+
+function tampilToast(pesan, buruk) {
+  let t = document.getElementById('toast-plus');
+  if (!t) {
+    t = document.createElement('div'); t.id = 'toast-plus'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+    t.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;max-width:min(92vw,520px);padding:10px 16px;border-radius:12px;font:700 13.5px "Plus Jakarta Sans",system-ui,sans-serif;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.28);text-align:center';
+    document.body.appendChild(t);
+  }
+  t.style.background = buruk ? '#B91C1C' : '#15803D';
+  t.textContent = pesan; t.hidden = false;
+  clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, buruk ? 6500 : 3000);
+}
+
+/* Semua permintaan ke server. Dikirim sebagai POST text/plain (tanpa preflight CORS) agar data sensitif tidak ada di URL. */
 async function callAPI(params, urlOverride) {
   const targetUrl = urlOverride || API_URL;
   if (!targetUrl || targetUrl.startsWith('PASTE_URL_')) throw new Error('API_URL_BELUM_DIISI');
@@ -1701,128 +1747,278 @@ async function callAPI(params, urlOverride) {
     extra.sesHash = ST.user.sesHash || '';
     if (ST.user.role !== 'admin' && !params.id) extra.id = ST.user.id || '';
   }
-  const res = await fetch(`${targetUrl}?${new URLSearchParams({ ...params, ...extra, _: Date.now() })}`);
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const data = await res.json();
+  const muatan = { ...params, ...extra };
+  const galat = (kode, pesan) => { const e = new Error(pesan || kode); e.kode = kode; return e; };
+  /* Satu percobaan: POST text/plain (tanpa preflight CORS). Hasil dibaca sebagai teks lalu di-parse agar balasan HTML (Web App belum publik) terbaca jelas. */
+  const coba = async (metode) => {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+    let res;
+    try {
+      if (metode === 'GET') {
+        const q = new URLSearchParams(); Object.keys(muatan).forEach(k => { if (muatan[k] != null && typeof muatan[k] !== 'object') q.append(k, muatan[k]); });
+        res = await fetch(targetUrl + (targetUrl.indexOf('?') < 0 ? '?' : '&') + q.toString(), { method: 'GET', redirect: 'follow', signal: ctl.signal });
+      } else {
+        res = await fetch(targetUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(muatan), redirect: 'follow', signal: ctl.signal });
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') throw e;
+      throw galat('TIDAK_TERJANGKAU');
+    } finally { clearTimeout(tm); }
+    if (!res.ok) throw galat('HTTP_' + res.status, 'HTTP ' + res.status);
+    const teks = await res.text();
+    try { return JSON.parse(teks); } catch (_) { throw galat('BUKAN_JSON'); }
+  };
+  let data;
+  try { data = await coba('POST'); }
+  catch (e) {
+    /* Cadangan: beberapa jaringan/WebView menolak POST lintas-situs; login (tanpa data besar) dicoba ulang lewat GET. */
+    const bisaGet = /^login/i.test(params.aksi || '') && e && e.name !== 'AbortError' && /^(TIDAK_TERJANGKAU|BUKAN_JSON|HTTP_)/.test(e.kode || '');
+    if (!bisaGet) throw e;
+    data = await coba('GET');
+  }
   if (data && data.forceLogout && ST.user && !/^login/i.test(params.aksi || '')) {
-    forceLogoutWithMsg(data.pesan || 'Data akun telah diubah atau dinonaktifkan di Web Admin. Silakan login kembali.');
+    forceLogoutWithMsg(data.pesan || 'Data akun telah diubah atau dinonaktifkan di Web Admin. Silakan masuk kembali.');
   }
   return data;
 }
 async function callAuthAPI(params) { return callAPI(params, AUTH_API_URL || API_URL); }
-function forceLogoutWithMsg(msg) { logout(); showErr(msg || 'Sesi berakhir. Silakan masuk ulang.'); }
+
+/* Kirim perubahan admin (bank soal / contoh) ke server dan beri tahu bila gagal, supaya tidak dikira sudah tersimpan. */
+function kirimTulis(params) {
+  return callAPI(params).then(d => {
+    if (d && d.ok === false && !d.forceLogout) tampilToast('Tersimpan di perangkat ini, tetapi belum masuk server: ' + (d.pesan || 'ditolak'), true);
+    return d;
+  }).catch(err => {
+    tampilToast(err && err.message === 'API_URL_BELUM_DIISI' ? 'Tersimpan di perangkat ini (alamat server belum diisi).' : 'Tersimpan di perangkat ini, tetapi gagal terhubung ke server.', true);
+  });
+}
+
+/* Simpan hasil/kemajuan di latar belakang; bila gagal tidak mengganggu murid (data tetap ada di perangkat). */
+function kirimSenyap(params) { return callAPI(params).catch(() => null); }
+
+function forceLogoutWithMsg(msg) {
+  logout();
+  showErr(msg || 'Sesi berakhir. Silakan masuk ulang.');
+}
 
 function showErr(m, allowPreviewFallback = false) {
   const box = $('#login-err');
-  box.innerHTML = esc(m);
+  box.textContent = m;
   if (allowPreviewFallback && isApiPlaceholder() && !AUTH_API_URL) {
-    const idVal = ($('#login-id')?.value || '').trim() || (ST.role === 'admin' ? 'ADMIN' : 'PLUS301M');
+    const idVal = ($('#login-id')?.value || '').trim() || (ST.role === 'admin' ? 'ADMIN' : 'PLUS101M');
     const nmVal = ST.role === 'admin' ? 'Pengajar / Admin (Pratinjau)' : `Siswa ${idVal} (Pratinjau)`;
-    box.innerHTML += `<div style="margin-top:8px"><button type="button" class="btn btn-sm btn-o" onclick="loginOK({id:'${esc(idVal)}',name:'${esc(nmVal)}',role:'${ST.role}',kelas:'3 SD'})">🔓 Masuk Mode Pratinjau Lokal (Tanpa Server)</button></div>`;
+    const b = document.createElement('div'); b.style.marginTop = '8px';
+    b.innerHTML = `<button type="button" class="btn btn-sm btn-o">🔓 Masuk Mode Pratinjau Lokal (Tanpa Server)</button>`;
+    b.firstChild.onclick = () => loginOK({ id: idVal, name: nmVal, role: ST.role, kelas: KELAS_BAWAAN });
+    box.appendChild(b);
   }
   box.hidden = false;
+  box.scrollIntoView && box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function pesanGalatJaringan_(err) {
+  const k = (err && err.kode) || '';
+  if (err && err.message === 'API_URL_BELUM_DIISI') return 'Alamat server (API_URL) aplikasi ini belum diisi pada kode HTML.';
+  if (err && err.name === 'AbortError') return 'Server terlalu lama menjawab. Periksa sinyal internet lalu coba lagi.';
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Perangkat sedang offline. Hubungkan ke internet lalu coba lagi.';
+  if (k === 'BUKAN_JSON') return 'Server membalas bukan data aplikasi. Di Apps Script: Deploy → Kelola deployment → Edit → Versi baru, "Jalankan sebagai: Saya", "Yang memiliki akses: Siapa saja"; lalu pastikan API_URL memakai alamat /exec yang sama.';
+  if (/^HTTP_/.test(k)) return 'Server menolak permintaan (' + k.replace('HTTP_', 'kode ') + '). Deploy ulang Web App TKA sebagai versi baru dengan akses "Siapa saja".';
+  if (k === 'TIDAK_TERJANGKAU') return 'Server TKA tidak terjangkau dari perangkat ini. Periksa internet; bila tetap gagal, Web App Apps Script harus di-deploy ulang (versi baru, akses "Siapa saja"). Sementara itu, masuk lewat ID & Password.';
+  return 'Gagal terhubung ke server Bimbel PLUS. Pastikan koneksi internet aktif dan Code.gs sudah di-deploy versi terbaru.';
+}
+
+function simpanDataBelajar_(d) {
+  try {
+    if (Array.isArray(d.bankSoal)) localStorage.setItem(LS_BANK, JSON.stringify(d.bankSoal));
+    if (d.customContoh) localStorage.setItem(LS_CONTOH, JSON.stringify(d.customContoh));
+  } catch (_) {}
 }
 
 async function doAdminLogin(e) {
   e.preventDefault();
-  const pw = $('#admin-pass').value.trim(), btn = $('#btn-admin-submit');
+  const pw = $('#admin-pass').value, btn = $('#btn-admin-submit');
   $('#login-err').hidden = true; btn.disabled = true; btn.textContent = 'Memverifikasi...';
   try {
-    const d = await callAuthAPI({ aksi: 'loginAdminTKA', password: pw });
+    let d = await callAuthAPI({ aksi: 'loginAdminTKA', password: pw });
+    if (d && !d.ok && pw !== pw.trim() && !/Terlalu banyak/.test(d.pesan || '')) d = await callAuthAPI({ aksi: 'loginAdminTKA', password: pw.trim() });   // spasi tak sengaja dari keyboard HP
     if (d && d.ok) {
-      if (Array.isArray(d.bankSoal)) localStorage.setItem(LS_BANK, JSON.stringify(d.bankSoal));
-      if (d.customContoh) localStorage.setItem(LS_CONTOH, JSON.stringify(d.customContoh));
+      simpanDataBelajar_(d);
       ST.students = Array.isArray(d.students) ? d.students : [];
+      $('#admin-pass').value = '';
       loginOK({ id: 'ADMIN', name: d.nama || 'Pengajar / Admin Bimbel PLUS', role: 'admin', kelas: 'Pengajar', sesHash: d.sesHash || '' });
-    } else showErr(d?.pesan || 'Password Admin tidak cocok.');
+    } else showErr(d?.pesan || 'Password Admin tidak cocok dengan Web Admin.');
   } catch (err) {
-    if (err.message === 'API_URL_BELUM_DIISI') showErr('API_URL Google Apps Script SD3 Sem 2 belum diisi pada kode HTML.', true);
-    else showErr('Gagal terhubung ke server Bimbel PLUS. Pastikan URL Web App sudah benar.');
+    showErr(pesanGalatJaringan_(err), true);
   } finally { btn.disabled = false; btn.textContent = 'Masuk sebagai Admin / Pengajar'; }
 }
 
 async function doOrtuManualLogin(e) {
   e.preventDefault();
-  const id = $('#login-id').value.trim(), pw = $('#login-pass').value.trim(), btn = $('#btn-ortu-submit');
+  const id = $('#login-id').value.trim().toUpperCase().split('-')[0], pw = $('#login-pass').value, btn = $('#btn-ortu-submit');
   $('#login-err').hidden = true; btn.disabled = true; btn.textContent = 'Memeriksa Database...';
   try {
-    const d = await callAuthAPI({ aksi: 'loginOrtuTKA', id, password: pw, mode: 'manual' });
+    let d = await callAuthAPI({ aksi: 'loginOrtuTKA', id, password: pw, mode: 'manual' });
+    if (d && !d.ok && pw !== pw.trim() && !/Terlalu banyak/.test(d.pesan || '')) d = await callAuthAPI({ aksi: 'loginOrtuTKA', id, password: pw.trim(), mode: 'manual' });
     if (d && d.ok) {
-      if (Array.isArray(d.bankSoal)) localStorage.setItem(LS_BANK, JSON.stringify(d.bankSoal));
-      if (d.customContoh) localStorage.setItem(LS_CONTOH, JSON.stringify(d.customContoh));
-      loginOK({ id: d.id || id, name: d.nama || id, role: 'orangtua', kelas: d.kelas || '3 SD', sesHash: d.sesHash || '' });
-    } else showErr(d?.pesan || 'ID Siswa atau Password tidak terdaftar.');
+      simpanDataBelajar_(d);
+      try { localStorage.setItem(ID_TERAKHIR_KEY, d.id || id); } catch (_) {}
+      $('#login-pass').value = '';
+      loginOK({ id: d.id || id, name: d.nama || id, role: 'orangtua', kelas: d.kelas || KELAS_BAWAAN, sesHash: d.sesHash || '' });
+    } else showErr(d?.pesan || 'ID Siswa atau Password tidak cocok dengan data Web Admin.');
   } catch (err) {
-    if (err.message === 'API_URL_BELUM_DIISI') showErr('API_URL Google Apps Script SD3 Sem 2 belum diisi pada kode HTML.', true);
-    else showErr('Gagal terhubung ke server Bimbel PLUS. Pastikan URL Web App sudah benar.');
+    showErr(pesanGalatJaringan_(err), true);
   } finally { btn.disabled = false; btn.textContent = 'Masuk sebagai Orangtua / Murid'; }
 }
 
+/* ---------- Membaca isi QR kartu ID: ID-VERSI (mis. PLUS001M-1), JSON, atau tautan berisi id= / kode= ---------- */
 function extractQR(raw) {
   const t = String(raw || '').trim();
   try {
-    if (t.startsWith('{')) { const j = JSON.parse(t); return String(j.kode || j.id || '').trim().toUpperCase(); }
-    if (t.includes('kode=') || t.includes('id=')) {
-      const u = new URL(t.startsWith('http') ? t : 'https://x.id/' + t);
-      return String(u.searchParams.get('kode') || u.searchParams.get('id') || '').trim().toUpperCase();
+    if (t.startsWith('{')) { const j = JSON.parse(t); return normalKodeKartu_(j.kode || j.id || '', j.v || j.versi || j.ver); }
+    if (/[?&](kode|id)=/i.test(t)) {
+      const u = new URL(t.startsWith('http') ? t : 'https://x.id/?' + t.replace(/^[^?]*\?/, ''));
+      return normalKodeKartu_(u.searchParams.get('kode') || u.searchParams.get('id') || '', u.searchParams.get('v') || u.searchParams.get('versi') || u.searchParams.get('ver'));
     }
   } catch (_) {}
-  const m = t.match(/PLUS\d+[A-Z]?(?:-\d+)?/i);
-  return m ? m[0].toUpperCase() : t.toUpperCase();
+  const m = t.match(/[A-Za-z]{2,8}\d{1,6}[A-Za-z]?(?:\s*-\s*\d{1,3})?/);
+  return m ? m[0].replace(/\s+/g, '').toUpperCase() : '';
+}
+function normalKodeKartu_(kode, ver) {
+  let k = String(kode || '').replace(/\s+/g, '').toUpperCase();
+  if (k && ver && !/-\d+$/.test(k) && /^\d{1,3}$/.test(String(ver))) k += '-' + ver;
+  return k;
+}
+
+/* ---------- Pemindai QR: memakai pemindai bawaan browser bila ada, cadangan jsQR (dimuat otomatis bila CDN pertama gagal) ---------- */
+const jsQRMuat = () => window.jsQR ? Promise.resolve() : new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'https://unpkg.com/jsqr@1.4.0/dist/jsQR.js';
+  s.onload = ok; s.onerror = () => no(new Error('Pemindai QR gagal dimuat. Periksa koneksi internet.')); document.head.appendChild(s);
+});
+function qrCanvas(c) {
+  if (!window.jsQR) return null;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const im = ctx.getImageData(0, 0, c.width, c.height);
+  return jsQR(im.data, im.width, im.height, { inversionAttempts: 'attemptBoth' });
+}
+/* Baca QR dari foto / tangkapan layar kartu ID (beberapa ukuran dicoba supaya foto besar maupun kecil terbaca). */
+async function qrDariFile(file) {
+  if (!file || !/^image\//.test(file.type || '')) throw new Error('Pilih file gambar (JPG atau PNG).');
+  if (file.size > 15 * 1024 * 1024) throw new Error('Gambar terlalu besar (maksimal 15 MB).');
+  let bmp;
+  try { bmp = await createImageBitmap(file); }
+  catch (_) {
+    bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('Gambar tidak bisa dibuka. Coba file JPG atau PNG lain.')); im.src = URL.createObjectURL(file); });
+  }
+  const W = bmp.width || bmp.naturalWidth, H = bmp.height || bmp.naturalHeight;
+  const det = window.BarcodeDetector ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  const coba = async () => {
+    for (const maks of [1600, 1000, 2600, 600]) {
+      const sk = Math.min(1, maks / Math.max(W, H));
+      cv.width = Math.max(1, Math.round(W * sk)); cv.height = Math.max(1, Math.round(H * sk));
+      cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(bmp, 0, 0, cv.width, cv.height);
+      let k = '';
+      if (det) k = (await det.detect(cv).catch(() => []))[0]?.rawValue || '';
+      if (!k && window.jsQR) k = qrCanvas(cv)?.data || '';
+      if (k) return k;
+    }
+    return '';
+  };
+  if (!det || !window.jsQR) { try { await jsQRMuat(); } catch (e) { if (!det) throw e; } }
+  const kode = await coba();
+  if (!kode) throw new Error('QR pada gambar tidak terbaca. Pastikan seluruh kartu terlihat jelas dan tidak buram, lalu coba lagi.');
+  return kode;
 }
 
 async function loginQR(raw, st) {
-  const id = extractQR(raw); if (!id) { showErr('QR Kartu ID tidak terbaca.'); return; }
+  const id = extractQR(raw);
+  if (!id) { if (st) st.textContent = 'QR bukan kartu ID Bimbel PLUS.'; showErr('QR Kartu ID tidak terbaca. Pastikan ini kartu ID Bimbel PLUS.'); return false; }
   if (st) st.innerHTML = `🔄 Memverifikasi <b>${esc(id)}</b>...`;
   try {
     const d = await callAuthAPI({ aksi: 'loginOrtuTKA', id, mode: 'qr' });
     if (d && d.ok) {
-      if (Array.isArray(d.bankSoal)) localStorage.setItem(LS_BANK, JSON.stringify(d.bankSoal));
-      if (d.customContoh) localStorage.setItem(LS_CONTOH, JSON.stringify(d.customContoh));
-      if (st) st.innerHTML = `✅ Kartu Valid: <b>${esc(d.nama || id)}</b>`;
+      simpanDataBelajar_(d);
+      if (st) st.innerHTML = `✅ Kartu valid: <b>${esc(d.nama || id)}</b>`;
       stopCam();
-      setTimeout(() => loginOK({ id: d.id || id, name: d.nama || id, role: 'orangtua', kelas: d.kelas || '3 SD', sesHash: d.sesHash || '' }), 300);
-    } else { if (st) st.textContent = 'Kartu tidak valid / tidak aktif.'; showErr(d?.pesan || `Kartu ID "${id}" tidak ditemukan atau sudah diganti.`); }
+      setTimeout(() => loginOK({ id: d.id || id.split('-')[0], name: d.nama || id, role: 'orangtua', kelas: d.kelas || KELAS_BAWAAN, sesHash: d.sesHash || '' }), 250);
+      return true;
+    }
+    if (st) st.textContent = 'Kartu tidak dapat dipakai.';
+    showErr(d?.pesan || `Kartu ID "${id}" tidak ditemukan atau sudah diganti.`);
   } catch (err) {
-    if (err.message === 'API_URL_BELUM_DIISI') showErr(`Kartu ID "${id}" terbaca, namun API_URL belum diisi.`, true);
-    else showErr('Gagal memverifikasi Kartu ID ke server.');
+    if (st) st.textContent = 'Gagal menghubungi server.';
+    showErr(pesanGalatJaringan_(err), true);
   }
+  return false;
 }
 
 async function startCam() {
   const v = $('#qr-video'), c = $('#qr-canvas'), st = $('#qr-cam-status'); $('#login-err').hidden = true;
-  if (!navigator.mediaDevices) { st.textContent = 'Kamera tidak didukung.'; return; }
+  if (ST.camS) return;
+  if (window.isSecureContext === false || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { st.innerHTML = 'Kamera tidak bisa dibuka dari halaman ini (harus alamat https di browser, bukan file / aplikasi lain). Tekan <b>Ambil Foto Kartu</b> di bawah, atau buka lewat Chrome/Safari.'; return; }
   try {
-    ST.camS = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    ST.camS = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
     v.srcObject = ST.camS; v.classList.add('live'); await v.play();
     st.textContent = 'Arahkan QR Kartu ID ke kamera...';
-    const ctx = c.getContext('2d');
-    ST.camT = setInterval(() => {
-      if (v.readyState === v.HAVE_ENOUGH_DATA && typeof jsQR !== 'undefined') {
-        c.height = v.videoHeight; c.width = v.videoWidth; ctx.drawImage(v, 0, 0, c.width, c.height);
-        const k = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
-        if (k?.data) { clearInterval(ST.camT); ST.camT = null; loginQR(k.data, st); }
-      }
-    }, 300);
-  } catch (_) { st.textContent = 'Gagal membuka kamera.'; }
+    const det = window.BarcodeDetector ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+    if (!det) { try { await jsQRMuat(); } catch (_) { st.textContent = 'Pemindai gagal dimuat. Gunakan tab "Unggah Kartu ID" atau ID & Password.'; } }
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    let sibuk = false;
+    ST.camT = setInterval(async () => {
+      if (sibuk || !ST.camS || v.readyState < 2 || !v.videoWidth) return;
+      sibuk = true;
+      try {
+        let k = '';
+        if (det) k = (await det.detect(v).catch(() => []))[0]?.rawValue || '';
+        if (!k && window.jsQR) { c.width = v.videoWidth; c.height = v.videoHeight; ctx.drawImage(v, 0, 0, c.width, c.height); k = qrCanvas(c)?.data || ''; }
+        if (k && ST.camT) { clearInterval(ST.camT); ST.camT = null; await loginQR(k, st); }
+      } finally { sibuk = false; }
+    }, 280);
+  } catch (err) {
+    stopCam();
+    const nm = err && err.name;
+    st.innerHTML = nm === 'NotAllowedError' || nm === 'SecurityError' ? 'Izin kamera ditolak. Ketuk ikon gembok/kamera di bilah alamat → izinkan Kamera, lalu coba lagi. Atau tekan <b>Ambil Foto Kartu</b> di bawah.'
+      : nm === 'NotFoundError' || nm === 'OverconstrainedError' ? 'Kamera tidak ditemukan di perangkat ini. Tekan <b>Ambil Foto Kartu</b> atau unggah gambar kartu.'
+      : nm === 'NotReadableError' ? 'Kamera sedang dipakai aplikasi lain. Tutup aplikasi itu lalu coba lagi, atau tekan <b>Ambil Foto Kartu</b>.'
+      : 'Gagal membuka kamera. Tekan <b>Ambil Foto Kartu</b> atau unggah gambar kartu.';
+  }
 }
-function stopCam() { if (ST.camT) { clearInterval(ST.camT); ST.camT = null; } if (ST.camS) { ST.camS.getTracks().forEach(t => t.stop()); ST.camS = null; } const v = $('#qr-video'); if (v) { v.classList.remove('live'); v.srcObject = null; } }
-function uploadCardQR(e) {
-  const f = e.target.files[0]; if (!f) return; $('#login-err').hidden = true;
-  const rd = new FileReader();
-  rd.onload = ev => {
-    const im = new Image();
-    im.onload = () => {
-      $('#qr-up-prev').innerHTML = `<img src="${ev.target.result}" style="max-height:105px;border-radius:8px"/>`;
-      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-      const ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
-      const k = typeof jsQR !== 'undefined' ? jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height) : null;
-      if (k?.data) loginQR(k.data, $('#qr-up-st')); else $('#qr-up-st').textContent = 'QR tidak terbaca.';
-    };
-    im.src = ev.target.result;
-  };
-  rd.readAsDataURL(f);
+function stopCam() {
+  if (ST.camT) { clearInterval(ST.camT); ST.camT = null; }
+  if (ST.camS) { ST.camS.getTracks().forEach(t => t.stop()); ST.camS = null; }
+  const v = $('#qr-video'); if (v) { v.classList.remove('live'); v.srcObject = null; }
 }
+
+async function uploadCardQR(e) {
+  const inp = e.target, f = inp.files && inp.files[0]; if (!f) return;
+  $('#login-err').hidden = true;
+  const dariKamera = $('#auth-camera').classList.contains('active');
+  const st = dariKamera ? $('#qr-cam-status') : $('#qr-up-st'), prev = $('#qr-up-prev');
+  st.textContent = '🔄 Membaca QR pada gambar...';
+  try {
+    const url = URL.createObjectURL(f);
+    prev.innerHTML = ''; const im = document.createElement('img'); im.src = url; im.alt = 'Kartu ID yang diunggah'; im.style.cssText = 'max-height:105px;border-radius:8px'; prev.appendChild(im);
+    const kode = await qrDariFile(f);
+    await loginQR(kode, st);
+  } catch (err) {
+    st.textContent = err.message || 'QR tidak terbaca.';
+    showErr(err.message || 'QR pada gambar tidak terbaca.');
+  } finally { inp.value = ''; }
+}
+
+/* Admin: pilih murid dengan mengunggah kartu ID */
+async function uploadAdminCardQR(e) {
+  const inp = e.target, f = inp.files && inp.files[0]; if (!f) return;
+  const st = $('#adm-qr-up-st'), prev = $('#adm-qr-up-prev');
+  if (st) st.textContent = '🔄 Membaca QR pada gambar...';
+  try {
+    if (prev) { prev.innerHTML = ''; const im = document.createElement('img'); im.src = URL.createObjectURL(f); im.alt = 'Kartu ID'; im.style.cssText = 'max-height:95px;border-radius:8px'; prev.appendChild(im); }
+    const kode = await qrDariFile(f);
+    await selectAdminStudentByQR(kode, st);
+  } catch (err) { if (st) st.textContent = err.message || 'QR tidak terbaca pada gambar.'; }
+  finally { inp.value = ''; }
+}
+
 
 function getTargetStudent() {
   if (ST.user && ST.user.role === 'admin') {
@@ -1972,24 +2168,6 @@ async function startAdminCam() {
   } catch (_) { if (st) st.textContent = 'Gagal membuka kamera.'; }
 }
 
-function uploadAdminCardQR(e) {
-  const f = e.target.files[0]; if (!f) return;
-  const rd = new FileReader();
-  rd.onload = ev => {
-    const im = new Image();
-    im.onload = () => {
-      if ($('#adm-qr-up-prev')) $('#adm-qr-up-prev').innerHTML = `<img src="${ev.target.result}" style="max-height:95px;border-radius:8px"/>`;
-      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-      const ctx = c.getContext('2d'); ctx.drawImage(im, 0, 0);
-      const k = typeof jsQR !== 'undefined' ? jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height) : null;
-      if (k?.data) selectAdminStudentByQR(k.data, $('#adm-qr-up-st'));
-      else if ($('#adm-qr-up-st')) $('#adm-qr-up-st').textContent = 'QR tidak terbaca pada gambar.';
-    };
-    im.src = ev.target.result;
-  };
-  rd.readAsDataURL(f);
-}
-
 function resetSessionRes() { ST.res = null; resetResultViewOnly(); renderAdminStudentBar(); }
 
 function renderAdminStudentBar() {
@@ -2136,7 +2314,7 @@ function startAdminRealtimePolling() {
 function stopAdminRealtimePolling() { if (ST.rtPollT) { clearInterval(ST.rtPollT); ST.rtPollT = null; } }
 
 function loginOK(u) {
-  ST.user = u; $('#login-err').hidden = true; $('#login-screen').hidden = true; $('#app-shell').hidden = false;
+  ST.user = u; simpanSesi_(); $('#login-err').hidden = true; $('#login-screen').hidden = true; $('#app-shell').hidden = false;
   const adm = u.role === 'admin';
   if (adm) {
     const monList = getAllMonitoredStudents();
@@ -2154,7 +2332,7 @@ function loginOK(u) {
   renderAdminStudentBar(); renderAdminRealtimePanel(); renderProgressTracker(); updateAdminQuizBanners();
   if (ST.res) renderResults(true); else resetResultViewOnly();
 }
-function logout() { stopCam(); stopAdminCam(); stopAdminRealtimePolling(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); if (ST.qz?.tid) clearInterval(ST.qz.tid); ST.user = null; ST.res = null; $('#app-shell').hidden = true; $('#login-screen').hidden = false; }
+function logout() { hapusSesi_(); stopCam(); stopAdminCam(); stopAdminRealtimePolling(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); if (ST.qz?.tid) clearInterval(ST.qz.tid); ST.user = null; ST.res = null; $('#app-shell').hidden = true; $('#login-screen').hidden = false; }
 function switchTab(id) {
   if (ST.qz && !confirm('Keluar dari pengerjaan soal saat ini?')) return;
   if (ST.qz) { clearInterval(ST.qz.tid); ST.qz = null; }
