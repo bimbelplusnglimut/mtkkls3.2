@@ -9,9 +9,11 @@
 <meta property="og:description" content="Aplikasi web pembelajaran interaktif, simulasi visual SVG, latihan soal anti-duplikasi, tutorial cerita ZED & ZOE, dan raport cetak untuk siswa Kelas 3 SD Semester 2 Bimbel PLUS."/>
 <meta property="og:type" content="website"/>
 <meta name="twitter:card" content="summary_large_image"/>
-<link rel="icon" type="image/png" sizes="64x64" href="https://bimbelplusnglimut.github.io/tkamtk/assets/logo-biru-oranye.png"/>
-<link rel="apple-touch-icon" sizes="180x180" href="https://bimbelplusnglimut.github.io/tkamtk/assets/logo-biru-oranye.png"/>
-<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="icon" href="https://bimbelplusnglimut.github.io/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="48x48" href="https://bimbelplusnglimut.github.io/favicon-48x48.png">
+<link rel="icon" type="image/png" sizes="96x96" href="https://bimbelplusnglimut.github.io/favicon-96x96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="https://bimbelplusnglimut.github.io/favicon-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://bimbelplusnglimut.github.io/apple-touch-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -94,6 +96,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b);box-s
 .bn{font:700 14px 'Fredoka',sans-serif;border:2.5px solid var(--ln);background:#fff;color:var(--ink);border-radius:10px;min-height:38px;cursor:pointer}.bn.fill{background:var(--okb);border-color:var(--ok);color:var(--ok)}.bn.flag{background:var(--tp);border-color:var(--tpl);color:#92400E}.bn.cur{border-color:var(--o);box-shadow:0 0 0 3px var(--os)}
 .q-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 13px;border:2px solid var(--ln);border-radius:13px;background:#fff;font:700 14.5px 'Plus Jakarta Sans',sans-serif;cursor:pointer;margin-bottom:8px}.q-opt.on{border-color:var(--b);background:var(--sf)}
 .q-opt-k{width:27px;height:27px;border-radius:8px;background:var(--bd);color:#fff;display:grid;place-items:center;font-family:'Fredoka',sans-serif;flex:none}
+.q-hint-btn{display:block;width:100%;text-align:left;border:0;background:transparent;padding:2px 0;font-weight:800;font-size:13.5px;font-family:inherit;color:#92400E;cursor:pointer}.q-hint-btn:disabled{color:#78716C;cursor:not-allowed}
+.q-hint-out{display:flex;gap:10px;align-items:flex-start;margin-top:8px}.q-hint-out img{height:56px;flex:none}.q-hint-who{font-weight:800;color:#92400E;margin-bottom:2px}.q-hint-say{margin-top:6px}
+.bantu-info{display:block;margin-top:4px;color:var(--mut);font-size:12px;line-height:1.35}
 .q-hint{background:var(--tp);border:2px solid var(--tpl);border-radius:12px;padding:8px 12px;margin:9px 0;font-size:13.5px}.q-hint summary{font-weight:800;cursor:pointer;color:#92400E}
 .hero-res{border:2px solid;border-radius:20px;padding:20px;text-align:center;position:relative;overflow:hidden}.hero-res.ok{background:linear-gradient(135deg,#ECFDF5,#EFF6FF);border-color:var(--ok)}.hero-res.no{background:linear-gradient(135deg,#FFFBEB,#FFF3EA);border-color:var(--tpl)}
 .pills-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:11px}.pill-stat{background:#fff;border:1.5px solid var(--ln);border-radius:15px;padding:8px 16px;min-width:105px}.pill-stat small{display:block;font-size:11px;font-weight:800;color:var(--mut);text-transform:uppercase}.pill-stat b{font:700 24px 'Fredoka',sans-serif;color:var(--b)}
@@ -270,7 +275,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b);box-s
           <div class="fg"><label for="cfg-cnt">Jumlah Soal (1–50)</label><input type="number" id="cfg-cnt" min="1" max="50" value="10"/></div>
           <div class="fg"><label for="cfg-tmode">Mode Waktu</label><select id="cfg-tmode" onchange="toggleMin('cfg')"><option value="bebas">⏱️ Tanpa Batas Waktu</option><option value="timer">⏳ Pakai Timer</option></select></div>
           <div class="fg" id="cfg-min-wrap" hidden><label for="cfg-min">Durasi (Menit)</label><input type="number" id="cfg-min" min="5" max="120" value="30"/></div>
-          <div class="fg"><label for="cfg-target">Target KKM (%)</label><input type="number" id="cfg-target" min="50" max="100" value="80"/></div>
+          <div class="fg"><label for="cfg-target">Target KKM (%)</label><input type="number" id="cfg-target" min="50" max="100" value="80"/></div><div class="fg"><label for="cfg-bantu">💡 Bantuan Zed &amp; Zoe</label><select id="cfg-bantu" onchange="PLUSBantuan.ubah('cfg')"><option value="bebas">♾️ Bebas di semua soal</option><option value="off">🚫 Tanpa bantuan</option><option value="1">1× per sesi</option><option value="2">2× per sesi</option><option value="3">3× per sesi</option><option value="n">✏️ Atur sendiri…</option></select><small class="bantu-info">Diatur guru/orang tua sebelum mulai. Yang membantu dipilih acak: Zed atau Zoe.</small></div><div class="fg" id="cfg-bantu-n-wrap" hidden><label for="cfg-bantu-n">Jumlah bantuan (1–50)</label><input type="number" id="cfg-bantu-n" min="1" max="50" value="5" oninput="PLUSBantuan.ubah('cfg')"/></div>
         </div>
         <div class="fg" style="margin-top:8px"><label>Pilih Model Soal:</label><div class="pill-checks" id="cfg-types"><label class="pill-chk"><input type="checkbox" value="pg" checked/> Pilihan Ganda</label><label class="pill-chk"><input type="checkbox" value="pg_kompleks" checked/> PG Kompleks</label><label class="pill-chk"><input type="checkbox" value="pg_bs" checked/> PG Benar/Salah</label><label class="pill-chk"><input type="checkbox" value="uraian"/> Isian Singkat</label><label class="pill-chk"><input type="checkbox" value="uraian_lengkap"/> Uraian (Diketahui–Ditanya–Dijawab–Jadi)</label></div></div>
         <div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="btn btn-p btn-lg" onclick="startQuiz('latihan')">🚀 Mulai Latihan Soal</button></div>
@@ -290,7 +295,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b);box-s
           <div class="fg"><label for="sim-lvl">Tingkat Kesulitan</label><select id="sim-lvl"><option value="campur">Proporsional (Mudah–Menjebak)</option><option value="sulit">Fokus Sulit</option><option value="menjebak">Tantangan Ekstrem (Menjebak)</option></select></div>
           <div class="fg"><label for="sim-tmode">Mode Waktu</label><select id="sim-tmode" onchange="toggleMin('sim')"><option value="timer" selected>⏳ Timer Aktif</option><option value="bebas">⏱️ Tanpa Timer</option></select></div>
           <div class="fg" id="sim-min-wrap"><label for="sim-min">Durasi (Menit)</label><input type="number" id="sim-min" min="5" max="150" value="60"/></div>
-          <div class="fg"><label for="sim-target">Target KKM (%)</label><input type="number" id="sim-target" min="50" max="100" value="80"/></div>
+          <div class="fg"><label for="sim-target">Target KKM (%)</label><input type="number" id="sim-target" min="50" max="100" value="80"/></div><div class="fg"><label for="sim-bantu">💡 Bantuan Zed &amp; Zoe</label><select id="sim-bantu" onchange="PLUSBantuan.ubah('sim')"><option value="bebas">♾️ Bebas di semua soal</option><option value="off">🚫 Tanpa bantuan</option><option value="1">1× per sesi</option><option value="2">2× per sesi</option><option value="3">3× per sesi</option><option value="n">✏️ Atur sendiri…</option></select><small class="bantu-info">Diatur guru/orang tua sebelum mulai. Yang membantu dipilih acak: Zed atau Zoe.</small></div><div class="fg" id="sim-bantu-n-wrap" hidden><label for="sim-bantu-n">Jumlah bantuan (1–50)</label><input type="number" id="sim-bantu-n" min="1" max="50" value="5" oninput="PLUSBantuan.ubah('sim')"/></div>
         </div>
         <div class="fg" style="margin-top:8px"><label>Format Soal Simulasi:</label><div class="pill-checks" id="sim-types"><label class="pill-chk"><input type="checkbox" value="pg" checked/> PG Sederhana</label><label class="pill-chk"><input type="checkbox" value="pg_kompleks" checked/> PG Kompleks</label><label class="pill-chk"><input type="checkbox" value="pg_bs" checked/> PG Benar/Salah</label><label class="pill-chk"><input type="checkbox" value="uraian"/> Isian Singkat</label><label class="pill-chk"><input type="checkbox" value="uraian_lengkap" checked/> Uraian (Diketahui–Ditanya–Dijawab–Jadi)</label></div></div>
         <div style="display:flex;justify-content:flex-end;margin-top:14px"><button type="button" class="btn btn-o btn-lg" onclick="startQuiz('simulasi')">🏆 Mulai Simulasi Kelas 3 (Sem 2)</button></div>
@@ -308,7 +313,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b);box-s
           <div class="head-row"><div style="display:flex;gap:6px;flex-wrap:wrap"><span id="q-bab" class="badge b-blue">A.1</span><span id="q-typ" class="badge b-org">PG</span><span id="q-lvl" class="badge" style="background:#F1F5F9;color:#334155">MUDAH</span></div><div style="display:flex;gap:6px"><button type="button" class="btn btn-sm btn-s" onclick="speakCurrentQ()">🔊 Bacakan</button><button type="button" class="btn btn-sm btn-s" onclick="toggleFlag()">🚩 Tandai Ragu</button></div></div>
           <div id="q-soal" style="font-size:16.5px;font-weight:600;margin:8px 0 12px;white-space:pre-line"></div>
           <div id="q-fig" style="margin-bottom:12px"></div>
-          <details id="q-hint-box" class="q-hint" hidden><summary>💡 Butuh petunjuk dari ZED / ZOE? Ketuk di sini</summary><div id="q-hint-txt" style="margin-top:5px"></div></details>
+          <div id="q-hint-box" class="q-hint" hidden>
+            <button type="button" id="q-hint-btn" class="q-hint-btn" onclick="PLUSBantuan.minta()"></button>
+            <div id="q-hint-out" class="q-hint-out" hidden><img id="q-hint-img" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'"/><div><div class="q-hint-who" id="q-hint-nama"></div><div id="q-hint-txt"></div><button type="button" class="btn btn-sm btn-s q-hint-say" onclick="PLUSBantuan.dengar()">🔊 Dengarkan</button></div></div>
+          </div>
           <div id="q-inp"></div>
           <div style="display:flex;justify-content:space-between;gap:8px;margin-top:16px;flex-wrap:wrap"><button type="button" id="btn-prev" class="btn btn-s" onclick="navQ(-1)">← Sebelumnya</button><button type="button" id="btn-next" class="btn btn-p" onclick="navQ(1)">Simpan &amp; Lanjut →</button></div>
         </div>
@@ -435,40 +443,103 @@ function togglePw(id, btn) {
   btn.innerHTML = show ? EYE_OFF : EYE_OPEN;
 }
 
-let TTS_VOICES = [];
-if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-  const loadV = () => { try { TTS_VOICES = window.speechSynthesis.getVoices() || []; } catch (_) {} };
-  loadV();
-  if ('onvoiceschanged' in window.speechSynthesis) window.speechSynthesis.onvoiceschanged = loadV;
-}
-function pickVoice(char) {
-  if (!TTS_VOICES.length && typeof window !== 'undefined' && 'speechSynthesis' in window) TTS_VOICES = window.speechSynthesis.getVoices() || [];
-  const idVoices = TTS_VOICES.filter(v => /id[-_]id|indones/i.test(`${v.lang} ${v.name}`));
-  const pool = idVoices.length ? idVoices : TTS_VOICES;
-  if (!pool.length) return null;
-  if (char === 'zed') {
-    return pool.find(v => /\b(ardi|ardhi|laki|pria|male|man|budi|andi|raka|david|mark|alex|daniel|guy)\b/i.test(v.name) && !/female|woman|wanita|perempuan|gadis|siti|damayanti/i.test(v.name)) || pool[0];
+/* ===== PLUSSuara: pembaca suara Zed/Zoe (Tahap 10) =====
+   Memperbaiki suara yang tidak bunyi: suara dimuat ulang sampai tersedia, speak() tidak dipanggil tepat setelah cancel(),
+   teks panjang dipotong per kalimat (batas ~15 dtk Chrome), simbol matematika dibacakan, dan pesan jelas bila gagal. */
+const PLUSSuara = (function () {
+  const syn = (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') ? window.speechSynthesis : null;
+  let voices = [], token = 0, tmMulai = null, aktif = false, kunci = '', tmPesan = null;
+  const muat = () => { try { const v = syn.getVoices(); if (v && v.length) voices = Array.prototype.slice.call(v); } catch (_) {} };
+  if (syn) {
+    muat();
+    try { syn.addEventListener('voiceschanged', muat); } catch (_) { try { syn.onvoiceschanged = muat; } catch (__) {} }
+    let n = 0; const iv = setInterval(() => { muat(); if (voices.length || ++n > 25) clearInterval(iv); }, 400);
   }
-  return pool.find(v => /\b(gadis|damayanti|siti|wanita|perempuan|female|woman|zira|samantha|aria|jenny)\b/i.test(v.name)) || pool[pool.length - 1] || pool[0];
-}
+  function pesan(t, ms) {
+    try {
+      let e = document.getElementById('suara-pesan');
+      if (!e) { e = document.createElement('div'); e.id = 'suara-pesan'; e.setAttribute('role', 'status'); e.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);max-width:min(92vw,460px);background:#0F2A5C;color:#fff;padding:10px 16px;border-radius:12px;font:600 13.5px/1.45 Poppins,system-ui,sans-serif;z-index:2147483000;box-shadow:0 8px 24px rgba(0,0,0,.28);text-align:center'; document.body.appendChild(e); }
+      e.textContent = t; e.style.display = 'block'; clearTimeout(tmPesan); tmPesan = setTimeout(() => { e.style.display = 'none'; }, ms || 5200);
+    } catch (_) {}
+  }
+  const perempuanRe = /\b(gadis|damayanti|siti|wanita|perempuan|female|woman|zira|samantha|aria|jenny|ayu|sari|dewi|putri)\b|-idc-|-ida-/i;
+  const lakiRe = /\b(ardi|ardhi|laki|pria|male|man|budi|andi|raka|david|mark|alex|daniel|guy|bagus|joko)\b|-idb-|-idd-/i;
+  function pilih(tokoh) {
+    muat();
+    const idv = voices.filter(v => /^id([-_]|$)|indones/i.test((v.lang || '') + ' ' + (v.name || '')));
+    if (!idv.length) return null;
+    const pr = idv.filter(v => perempuanRe.test(v.name)), lk = idv.filter(v => lakiRe.test(v.name) && !perempuanRe.test(v.name));
+    if (tokoh === 'zed') return lk[0] || idv.find(v => pr.indexOf(v) < 0) || idv[0];
+    return pr[0] || idv.find(v => v !== lk[0]) || idv[0];
+  }
+  function bersihkan(t) {
+    return String(t == null ? '' : t)
+      .replace(/<br\s*\/?>/gi, '. ').replace(/<\/?[a-zA-Z][^>]*>/g, ' ')
+      .replace(/&nbsp;/g, ' ').replace(/&amp;/g, ' dan ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+      .replace(/[•▪►▼▲●◐🔴🟦⭐🌙☀️🍎🍌🍊🌸🍀💎🔶🎈🎁🔊👨👩✅❌💡📖🧩🎯]/g, ' ')
+      .replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2')
+      .replace(/≤/g, ' kurang dari atau sama dengan ').replace(/≥/g, ' lebih dari atau sama dengan ').replace(/</g, ' kurang dari ').replace(/>/g, ' lebih dari ')
+      .replace(/(\d)\s*[x×*]\s*(\d)/gi, '$1 kali $2').replace(/×/g, ' kali ').replace(/÷/g, ' dibagi ')
+      .replace(/(\d)\s*\/\s*(\d)/g, '$1 per $2').replace(/(\d)\s*\+\s*(\d)/g, '$1 tambah $2').replace(/(\d)\s*[−–]\s*(\d)/g, '$1 kurang $2').replace(/\s=\s|=/g, ' sama dengan ')
+      .replace(/(\d)\s*%/g, '$1 persen').replace(/\n+/g, '. ').replace(/\s+/g, ' ').trim();
+  }
+  function potong(t) {
+    const kal = t.match(/[^.!?;]+[.!?;]*\s*/g) || [t], out = []; let cur = '';
+    kal.forEach(k => {
+      k = k.trim(); if (!k) return;
+      if (k.length > 170) { if (cur) { out.push(cur); cur = ''; } let a = ''; k.split(/\s+/).forEach(w => { if ((a + ' ' + w).trim().length > 150) { out.push(a); a = w; } else a = (a + ' ' + w).trim(); }); if (a) out.push(a); return; }
+      if ((cur + ' ' + k).trim().length > 170) { out.push(cur); cur = k; } else cur = (cur + ' ' + k).trim();
+    });
+    if (cur) out.push(cur); return out.length ? out : [t];
+  }
+  function berhenti() { token++; aktif = false; kunci = ''; clearTimeout(tmMulai); try { if (syn) syn.cancel(); } catch (_) {} }
+  function jalankan(bersih, tokoh, my) {
+    if (my !== token) return;
+    muat(); try { syn.resume(); } catch (_) {}
+    const v = pilih(tokoh), bagian = potong(bersih); let mulai = false, selesai = 0; aktif = true;
+    bagian.forEach(b => {
+      const u = new SpeechSynthesisUtterance(b);
+      if (v) { u.voice = v; u.lang = v.lang || 'id-ID'; } else u.lang = 'id-ID';
+      u.pitch = tokoh === 'zed' ? 0.82 : 1.24; u.rate = tokoh === 'zed' ? 0.93 : 0.95; u.volume = 1;
+      u.onstart = () => { mulai = true; clearTimeout(tmMulai); };
+      u.onend = () => { if (my === token && ++selesai >= bagian.length) { aktif = false; kunci = ''; } };
+      u.onerror = e => {
+        if (my !== token) return; const er = e && e.error; if (er === 'canceled' || er === 'interrupted') return;
+        aktif = false; kunci = ''; clearTimeout(tmMulai);
+        pesan(er === 'language-unavailable' || er === 'voice-unavailable' || er === 'synthesis-unavailable' ? 'Suara Bahasa Indonesia belum terpasang di perangkat ini. Buka Pengaturan → Bahasa → Output teks-ke-suara, lalu pasang data suara Indonesia.'
+          : er === 'not-allowed' ? 'Browser memblokir suara. Ketuk tombol 🔊 sekali lagi.' : 'Suara gagal diputar' + (er ? ' (' + er + ')' : '') + '. Coba lagi atau muat ulang halaman.');
+      };
+      try { syn.speak(u); } catch (_) {}
+    });
+    clearTimeout(tmMulai);
+    tmMulai = setTimeout(() => { if (my === token && !mulai && !(syn.speaking)) { aktif = false; kunci = ''; pesan('Suara tidak mulai. Pastikan volume media menyala dan mode senyap mati, lalu ketuk 🔊 lagi.'); } }, 3800);
+  }
+  function bicara(txt, tokoh) {
+    tokoh = tokoh === 'zoe' ? 'zoe' : 'zed';
+    if (!syn) { pesan('Browser ini belum mendukung suara pembaca. Gunakan Chrome atau Safari versi terbaru.'); return false; }
+    const bersih = bersihkan(txt); if (!bersih) { pesan('Tidak ada teks yang bisa dibacakan.'); return false; }
+    if (aktif && kunci === tokoh + '|' + bersih) { berhenti(); pesan('Pembacaan dihentikan.', 1500); return true; }
+    const my = ++token; kunci = tokoh + '|' + bersih;
+    let sibuk = false; try { sibuk = syn.speaking || syn.pending; } catch (_) {}
+    if (sibuk) { try { syn.cancel(); } catch (_) {} setTimeout(() => jalankan(bersih, tokoh, my), 160); }
+    else jalankan(bersih, tokoh, my);
+    pesan('🔊 ' + (tokoh === 'zed' ? 'Zed' : 'Zoe') + ' membaca… (ketuk lagi untuk berhenti)', 2200);
+    return true;
+  }
+  return { bicara, berhenti, bersihkan, tersedia: !!syn };
+})();
+const jsq = s => encodeURIComponent(String(s == null ? '' : s)).replace(/'/g, '%27');
+/* ===== suara Zed/Zoe: lihat PLUSSuara di atas ===== */
 function speakText(txt, char) {
-  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
-    window.speechSynthesis.cancel();
     const who = char || (typeof ST !== 'undefined' && ST.storyChar) || 'zed';
-    const clean = String(txt || '').replace(/[•▪►▼▲●◐🔴🟦⭐🌙☀️🍎🍌🍊🌸🍀💎🔶🎈🎁□△°]/g, ' ');
-    const u = new SpeechSynthesisUtterance(clean);
-    const v = pickVoice(who);
-    if (v) u.voice = v;
-    u.lang = v?.lang || 'id-ID';
-    if (who === 'zed') { u.pitch = 0.82; u.rate = 0.93; }
-    else { u.pitch = 1.24; u.rate = 0.95; }
-    window.speechSynthesis.speak(u);
-    if (typeof trackThrottledActivity === 'function' && typeof ST !== 'undefined' && ST.user) {
+    const ok = PLUSSuara.bicara(txt, who);
+    if (ok && typeof trackThrottledActivity === 'function' && typeof ST !== 'undefined' && ST.user) {
       trackThrottledActivity('audio', ST.bab, `Mendengarkan Audio Materi / Cerita (${ST.bab})`, 4000);
     }
   } catch (_) {}
 }
+
 
 function toRoman(num) {
   num = Math.min(3999, Math.max(1, Math.round(num)));
@@ -2332,7 +2403,7 @@ function loginOK(u) {
   renderAdminStudentBar(); renderAdminRealtimePanel(); renderProgressTracker(); updateAdminQuizBanners();
   if (ST.res) renderResults(true); else resetResultViewOnly();
 }
-function logout() { hapusSesi_(); stopCam(); stopAdminCam(); stopAdminRealtimePolling(); if ('speechSynthesis' in window) window.speechSynthesis.cancel(); if (ST.qz?.tid) clearInterval(ST.qz.tid); ST.user = null; ST.res = null; $('#app-shell').hidden = true; $('#login-screen').hidden = false; }
+function logout() { hapusSesi_(); stopCam(); stopAdminCam(); stopAdminRealtimePolling(); PLUSSuara.berhenti(); if (ST.qz?.tid) clearInterval(ST.qz.tid); ST.user = null; ST.res = null; $('#app-shell').hidden = true; $('#login-screen').hidden = false; }
 function switchTab(id) {
   if (ST.qz && !confirm('Keluar dari pengerjaan soal saat ini?')) return;
   if (ST.qz) { clearInterval(ST.qz.tid); ST.qz = null; }
@@ -2395,6 +2466,85 @@ function resetCustomContoh() {
 function toggleMin(p) { $(`#${p}-min-wrap`).hidden = $(`#${p}-tmode`).value !== 'timer'; }
 function applyPresetSim() { const v = $('#sim-preset').value, c = $('#sim-cnt'), m = $('#sim-min'); if (v === 'mini') { c.value = 15; m.value = 25; } else if (v === 'standar') { c.value = 30; m.value = 60; } else { c.value = 50; m.value = 90; } }
 
+
+/* ===== Bantuan Zed / Zoe: diatur sebelum latihan (bebas / tanpa / 1-3x / jumlah sendiri), penolong dipilih acak ===== */
+const PLUSBantuan = (function () {
+  const KUNCI = 'plus_bantuan_pref_v1', NAMA = { zed: 'Zed', zoe: 'Zoe' };
+  const GAMBAR = { zed: 'https://bimbelplusnglimut.github.io/tkamtk/assets/maskot-cowok.png', zoe: 'https://bimbelplusnglimut.github.io/tkamtk/assets/maskot-cewek.png' };
+  const PEMBUKA = { zed: ['Hai, aku Zed! Coba ingat ini ya: ', 'Zed di sini. Petunjuk untukmu: ', 'Tenang, aku bantu! '], zoe: ['Halo, aku Zoe! Coba perhatikan ini: ', 'Zoe di sini. Petunjuk untukmu: ', 'Yuk pelan-pelan, ini bantuanku: '] };
+  const el = id => document.getElementById(id);
+  function nilai(p) { const s = el(p + '-bantu'), n = el(p + '-bantu-n'); return { v: s ? s.value : 'bebas', n: n ? n.value : '5' }; }
+  function baca(p) {
+    const x = nilai(p);
+    if (x.v === 'bebas') return { mode: 'bebas', maks: Infinity };
+    if (x.v === 'off') return { mode: 'off', maks: 0 };
+    let n = x.v === 'n' ? Math.round(+x.n) : +x.v;
+    n = Math.min(50, Math.max(1, isFinite(n) ? n : 1));
+    return { mode: 'batas', maks: n };
+  }
+  function ubah(p) {
+    const x = nilai(p), lain = p === 'cfg' ? 'sim' : 'cfg';
+    ['cfg', 'sim'].forEach(q => { const w = el(q + '-bantu-n-wrap'); if (w) w.hidden = x.v !== 'n'; });
+    const s = el(lain + '-bantu'), n = el(lain + '-bantu-n'); if (s) s.value = x.v; if (n) n.value = x.n;
+    ['cfg', 'sim'].forEach(q => { const w = el(q + '-bantu-n-wrap'); if (w) w.hidden = (el(q + '-bantu') || {}).value !== 'n'; });
+    try { localStorage.setItem(KUNCI, JSON.stringify(x)); } catch (e) { /* abaikan */ }
+  }
+  function pulihkan() {
+    let x = null; try { x = JSON.parse(localStorage.getItem(KUNCI) || 'null'); } catch (e) { /* abaikan */ }
+    if (!x || !/^(bebas|off|1|2|3|n)$/.test(String(x.v))) return;
+    const s = el('cfg-bantu'), n = el('cfg-bantu-n'); if (s) s.value = x.v; if (n) n.value = String(Math.min(50, Math.max(1, +x.n || 5)));
+    ubah('cfg');
+  }
+  function baru(p) { const c = baca(p); return { mode: c.mode, maks: c.maks, pakai: 0, per: {} }; }
+  function ringkas(qz) {
+    const b = qz && qz.bantu; if (!b) return '';
+    if (b.mode === 'off') return 'Bantuan Zed/Zoe: dimatikan';
+    return 'Bantuan Zed/Zoe dipakai ' + b.pakai + (b.maks === Infinity ? '× (bebas)' : ' dari ' + b.maks + '×');
+  }
+  function acak(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function gambar() {
+    const box = el('q-hint-box'); if (!box) return;
+    const qz = (typeof ST !== 'undefined') ? ST.qz : null;
+    if (!qz) { box.hidden = true; return; }
+    const q = qz.qs[qz.idx], b = qz.bantu || { mode: 'bebas', maks: Infinity, pakai: 0, per: {} }, u = b.per[qz.idx];
+    if (!q || !q.hint || (b.mode === 'off' && !u)) { box.hidden = true; return; }
+    box.hidden = false;
+    const btn = el('q-hint-btn'), out = el('q-hint-out'), sisa = b.maks === Infinity ? null : b.maks - b.pakai;
+    if (u) {
+      btn.disabled = false;
+      btn.textContent = (u.buka ? '🔽 ' : '▶️ ') + 'Bantuan dari ' + NAMA[u.who] + (u.buka ? ' (ketuk untuk menutup)' : ' (ketuk untuk membuka lagi, tidak mengurangi jatah)');
+      out.hidden = !u.buka;
+      el('q-hint-img').style.display = ''; el('q-hint-img').src = GAMBAR[u.who]; el('q-hint-nama').textContent = NAMA[u.who].toUpperCase() + ' membantu:';
+      el('q-hint-txt').textContent = u.teks;
+    } else if (sisa !== null && sisa <= 0) {
+      btn.disabled = true; btn.textContent = '🔒 Jatah bantuan habis (' + b.pakai + ' dari ' + b.maks + ' terpakai)'; out.hidden = true;
+    } else {
+      btn.disabled = false;
+      btn.textContent = '💡 Butuh bantuan dari Zed atau Zoe? Ketuk di sini' + (sisa !== null ? ' (sisa ' + sisa + '×)' : '');
+      out.hidden = true;
+    }
+  }
+  function minta() {
+    const qz = (typeof ST !== 'undefined') ? ST.qz : null; if (!qz || !qz.bantu) return;
+    const b = qz.bantu, i = qz.idx, q = qz.qs[i]; if (!q || !q.hint) return;
+    let u = b.per[i];
+    if (!u) {
+      if (b.mode === 'off' || b.pakai >= b.maks) { gambar(); return; }
+      const who = Math.random() < 0.5 ? 'zed' : 'zoe';
+      u = b.per[i] = { who: who, teks: acak(PEMBUKA[who]) + q.hint, buka: true };
+      b.pakai++;
+    } else { u.buka = !u.buka; }
+    gambar();
+  }
+  function dengar() {
+    const qz = (typeof ST !== 'undefined') ? ST.qz : null, u = qz && qz.bantu && qz.bantu.per[qz.idx];
+    if (u && typeof PLUSSuara !== 'undefined') PLUSSuara.bicara(u.teks, u.who);
+  }
+  function mulai() { pulihkan(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mulai); else mulai();
+  return { ubah, baru, gambar, minta, dengar, ringkas, baca };
+})();
+
 function startQuiz(mode) {
   const sim = mode === 'simulasi', bab = sim ? 'ALL' : $('#cfg-bab').value, level = $(sim ? '#sim-lvl' : '#cfg-lvl').value, source = sim ? 'campur' : $('#cfg-src').value;
   const count = Math.min(50, Math.max(1, +$(sim ? '#sim-cnt' : '#cfg-cnt').value)), tm = $(sim ? '#sim-tmode' : '#cfg-tmode').value, mins = Math.max(1, +$(sim ? '#sim-min' : '#cfg-min').value), target = Math.min(100, Math.max(1, +$(sim ? '#sim-target' : '#cfg-target').value));
@@ -2403,6 +2553,7 @@ function startQuiz(mode) {
   const qs = QEngine.generate({ bab, level, source, count, types });
   if (!qs.length) { alert('Belum ada soal manual yang cocok.'); return; }
   ST.qz = { mode: sim ? 'Simulasi Campuran SD3 Sem 2' : `Latihan ${bab}`, target, qs, ans: {}, flg: {}, idx: 0, t0: Date.now(), sec: tm === 'timer' ? mins * 60 : 0, tid: null };
+  ST.qz.bantu = PLUSBantuan.baru(sim ? 'sim' : 'cfg');
   if (ST.user) recordProgress({ type: 'quiz_start', bab: sim ? 'ALL' : bab, mode: ST.qz.mode, detail: `Memulai ${ST.qz.mode} (${qs.length} soal • ${level})` });
   $$('.tab-panel').forEach(p => p.classList.remove('active')); $('#quiz-runner').hidden = false;
   $('#qz-mode').textContent = ST.qz.mode.toUpperCase(); $('#qz-tgt').textContent = `Target: ${target}%`;
@@ -2417,7 +2568,7 @@ function renderQ() {
   const tm = { pg: 'PG Sederhana', pg_kompleks: 'PG Kompleks', pg_bs: 'PG Benar/Salah', uraian: 'Isian Singkat', uraian_lengkap: 'Uraian (Diketahui-Ditanya-Dijawab-Jadi)' };
   $('#qz-prog').textContent = `Soal ${qz.idx + 1} dari ${qz.qs.length}`; $('#q-bab').textContent = `Bab ${q.bab}`; $('#q-typ').textContent = tm[q.type]; $('#q-lvl').textContent = q.level.toUpperCase();
   $('#q-soal').textContent = q.soal; $('#q-fig').innerHTML = q.fig || '';
-  if (q.hint) { $('#q-hint-box').hidden = false; $('#q-hint-box').open = false; $('#q-hint-txt').textContent = q.hint; } else $('#q-hint-box').hidden = true;
+  PLUSBantuan.gambar();
   const inp = $('#q-inp');
   if (q.type === 'pg') inp.innerHTML = q.options.map((o, i) => `<button type="button" class="q-opt ${a === i ? 'on' : ''}" onclick="ST.qz.ans[ST.qz.idx]=${i};renderQ()"><span class="q-opt-k">${'ABCD'[i]}</span><span>${esc(o)}</span></button>`).join('');
   else if (q.type === 'pg_kompleks') { const arr = Array.isArray(a) ? a : []; inp.innerHTML = q.options.map((o, i) => `<label class="q-opt ${arr.includes(i) ? 'on' : ''}"><input type="checkbox" ${arr.includes(i) ? 'checked' : ''} onchange="togK(${i})"/><span>${esc(o)}</span></label>`).join(''); }
@@ -2679,7 +2830,7 @@ function finishQuiz() {
     return { n: i + 1, q, uTxt: g.uTxt, kTxt: g.kTxt, ok: g.ok };
   });
   const sc = Math.round(pts / qz.qs.length * 100);
-  ST.res = { mode: qz.mode, target: qz.target, score: sc, passed: sc >= qz.target, totalQuestions: qz.qs.length, correctCount: okCnt, dur, dateStr: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }), perBab, details };
+  ST.res = { mode: qz.mode, target: qz.target, score: sc, passed: sc >= qz.target, totalQuestions: qz.qs.length, correctCount: okCnt, dur, dateStr: new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' }), perBab, details, bantuan: PLUSBantuan.ringkas(ST.qz) };
   const stu = getTargetStudent();
   saveLastRes(stu.id, ST.res);
   recordProgress({ type: 'quiz', ...ST.res });
@@ -2700,7 +2851,7 @@ function buildAdvice(forPrint) {
 function renderResults(skipConfetti = false) {
   const r = ST.res; if (!r) return; $('#hasil-empty').hidden = true; $('#hasil-content').hidden = false;
   const band = r.score === 100 ? ['🏆', 'Lolos Gemilang 100%!', 'Sempurna! Semua soal dijawab tepat!', 1] : r.score >= r.target ? ['🎉', `Lolos Target (KKM ${r.target}%)`, 'Hebat! Target tercapai dengan baik!', 1] : (r.target - r.score < 25 ? ['🌤️', `Cukup — Sedikit Lagi Capai Target (${r.target}%)`, 'Hampir berhasil! Yuk pelajari pembahasan nomor yang salah.', 0] : ['🌱', `Lebih Giat Lagi (Target ${r.target}%)`, 'Langkah awal yang bagus. Ulangi materi dengan visual interaktif!', 0]);
-  $('#res-hero').className = `hero-res ${r.passed ? 'ok' : 'no'} no-print`; $('#res-emoji').textContent = band[0]; $('#res-tag').className = `badge ${r.passed ? 'b-ok' : 'b-org'}`; $('#res-tag').textContent = band[1]; $('#res-head').textContent = band[2]; $('#res-sub').textContent = `${r.mode} • ${r.dateStr}`;
+  $('#res-hero').className = `hero-res ${r.passed ? 'ok' : 'no'} no-print`; $('#res-emoji').textContent = band[0]; $('#res-tag').className = `badge ${r.passed ? 'b-ok' : 'b-org'}`; $('#res-tag').textContent = band[1]; $('#res-head').textContent = band[2]; $('#res-sub').textContent = `${r.mode} • ${r.dateStr}${r.bantuan ? ' • ' + r.bantuan : ''}`;
   $('#res-sc').textContent = r.score; $('#res-ok').textContent = `${r.correctCount}/${r.totalQuestions}`; $('#res-kkm').textContent = `${r.target}%`; $('#res-dur').textContent = r.dur;
   $('#cfl').innerHTML = (!skipConfetti && band[3]) ? Array.from({ length: 28 }, (_, i) => `<i class="cf" style="left:${Math.random() * 96}%;background:${['#1D63B8', '#F37021', '#15803D', '#F59E0B'][i % 4]};animation-delay:${(i % 6) * .12}s"></i>`).join('') : '';
   $('#res-advice').innerHTML = buildAdvice(false); filterRev('all', $('#rev-filters button')); updReport();
